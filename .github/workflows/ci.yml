@@ -1,0 +1,42 @@
+name: PHP CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["master"]
+
+jobs:
+  lint:
+    name: PHP Syntax Check
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        php-version: ["7.4", "8.0", "8.1", "8.2"]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP ${{ matrix.php-version }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          tools: php-cs-fixer
+
+      - name: Check PHP syntax
+        run: |
+          echo "Checking PHP syntax for all .php files..."
+          find . -name "*.php" -not -path "./.git/*" | while read file; do
+            php -l "$file" || exit 1
+          done
+          echo "All files passed syntax check."
+
+      - name: Run tests
+        run: |
+          if [ -f "tests/FirestickEmailTest.php" ]; then
+            php tests/FirestickEmailTest.php
+          else
+            echo "No test runner found, skipping."
+          fi
